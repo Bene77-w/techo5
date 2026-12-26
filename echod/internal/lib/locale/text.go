@@ -2482,7 +2482,7 @@ var uiEnglish = map[string]string{
 	// Stands where a provider's name would be (OpenAI, xAI, Google), before one is chosen.
 	"web_realtime_provider_chosen": "the provider chosen",
 	// %s is the provider's name, or web_realtime_provider_chosen.
-	"web_realtime_warning_s":  "<strong>A wake word chosen for realtime voice sends what you say, as audio, to %s, while you speak, and their model answers out loud. They bill for it, by the amount of audio.</strong> The device keeps to the minutes a day set here, counting all the time a session is open, and ends any one turn after five minutes. Off until a wake word is ticked below.",
+	"web_realtime_warning_s":  "<strong>A wake word chosen for realtime voice sends what you say, as audio, to %s, while you speak, and their model answers out loud. They bill for it: by the audio heard and spoken, and with Meta (Muse) by the time a session is open, silence included.</strong> The device keeps to the minutes a day set here, counting all the time a session is open, and ends any one turn after five minutes. Off until a wake word is ticked below.",
 	"web_realtime_provider":   "Provider",
 	"web_realtime_none":       "None",
 	"web_realtime_key":        "Key",
@@ -2497,7 +2497,7 @@ var uiEnglish = map[string]string{
 	// Model Context Protocol and MCP are names: keep them.
 	"web_realtime_mcp_token": "Home Assistant token for its MCP server (optional)",
 	// Model Context Protocol Server is the name of a Home Assistant integration, and Assist of Home Assistant's voice assistant: use the names Home Assistant uses in your language.
-	"web_realtime_mcp_note":    "With Home Assistant's Model Context Protocol Server integration added, and a long-lived token from a Home Assistant user of its own with no administrator rights, the model can do in the house what Assist can. Without it, it has this device's own abilities only. Either way, once a turn has read the web or a calendar, nothing that changes anything runs in it.",
+	"web_realtime_mcp_note":    "With Home Assistant's Model Context Protocol Server integration added, and a long-lived token from a Home Assistant user of its own with no administrator rights, the model can do in the house what Assist can. Without it, it has this device's own abilities only. Either way, once a turn has read the web or a calendar, nothing that changes anything runs in it. With Meta (Muse), neither applies: it takes no tools and this token is not used.",
 	"web_realtime_answer_with": "Answer with realtime voice:",
 	"web_realtime_wake_word_d": "wake word %d",
 	// %d is the wake word's number, %s its model's name.
@@ -33892,7 +33892,7 @@ var uiTranslations = map[string]map[string]string{
 		"web_houseword_offer_gone":                 "dieses Angebot wartet nicht mehr",
 		"web_realtime_title":                       "Echtzeit-Sprache",
 		"web_realtime_provider_chosen":             "den gewählten Anbieter",
-		"web_realtime_warning_s":                   "<strong>Ein für Echtzeit-Sprache gewähltes Weckwort sendet, was du sagst, als Audio an %s, während du sprichst, und dessen Modell antwortet laut. Das wird nach Audiomenge abgerechnet.</strong> Das Gerät hält sich an die hier eingestellten Minuten pro Tag, wobei die ganze Zeit zählt, in der eine Sitzung offen ist, und beendet jede einzelne Runde nach fünf Minuten. Aus, bis unten ein Weckwort angehakt ist.",
+		"web_realtime_warning_s":                   "<strong>Ein für Echtzeit-Sprache gewähltes Weckwort sendet, was du sagst, als Audio an %s, während du sprichst, und dessen Modell antwortet laut. Abgerechnet wird nach gehörter und gesprochener Audiomenge, bei Meta (Muse) nach der Zeit, in der eine Sitzung offen ist, Stille eingeschlossen.</strong> Das Gerät hält sich an die hier eingestellten Minuten pro Tag, wobei die ganze Zeit zählt, in der eine Sitzung offen ist, und beendet jede einzelne Runde nach fünf Minuten. Aus, bis unten ein Weckwort angehakt ist.",
 		"web_realtime_provider":                    "Anbieter",
 		"web_realtime_none":                        "Keiner",
 		"web_realtime_key":                         "Schlüssel",
@@ -33904,7 +33904,7 @@ var uiTranslations = map[string]map[string]string{
 		"web_realtime_minutes":                     "Minuten pro Tag, höchstens",
 		"web_realtime_used_today_d_d":              "Heute genutzt: %d von %d Minuten.",
 		"web_realtime_mcp_token":                   "Home-Assistant-Token für seinen MCP-Server (optional)",
-		"web_realtime_mcp_note":                    "Ist in Home Assistant die Integration Model Context Protocol Server hinzugefügt und gibt es ein langlebiges Token eines eigenen Home-Assistant-Benutzers ohne Administratorrechte, kann das Modell im Haus tun, was Assist kann. Ohne das hat es nur die eigenen Fähigkeiten dieses Geräts. So oder so: Sobald eine Runde das Web oder einen Kalender gelesen hat, läuft darin nichts mehr, das etwas ändert.",
+		"web_realtime_mcp_note":                    "Ist in Home Assistant die Integration Model Context Protocol Server hinzugefügt und gibt es ein langlebiges Token eines eigenen Home-Assistant-Benutzers ohne Administratorrechte, kann das Modell im Haus tun, was Assist kann. Ohne das hat es nur die eigenen Fähigkeiten dieses Geräts. So oder so: Sobald eine Runde das Web oder einen Kalender gelesen hat, läuft darin nichts mehr, das etwas ändert. Bei Meta (Muse) gilt beides nicht: Es nutzt keine Tools, und dieses Token wird nicht verwendet.",
 		"web_realtime_answer_with":                 "Mit Echtzeit-Sprache antworten:",
 		"web_realtime_wake_word_d":                 "Weckwort %d",
 		"web_realtime_wake_word_d_s":               "Weckwort %d (%s)",

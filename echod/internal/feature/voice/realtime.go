@@ -70,6 +70,11 @@ var (
 	instructions = func(now time.Time) string {
 		return "You are a voice assistant on a smart speaker. Answer briefly. " + nowtext.Said(now)
 	}
+	// talkInstructions is what a provider that takes no tools from the device is told (Meta): the
+	// assistant without any tool to call, so its instructions do not offer what it cannot do.
+	talkInstructions = func(now time.Time) string {
+		return "You are a voice assistant on a smart speaker. Answer briefly. " + nowtext.Said(now)
+	}
 )
 
 // SetRealtime is feature/assistant handing realtime voice its lockout and its instructions, as SetThink
@@ -77,6 +82,12 @@ var (
 // instructions are made for the time given, the session's opening (#1089).
 func SetRealtime(gate func() ToolGate, instr func(now time.Time) string) {
 	newGate, instructions = gate, instr
+}
+
+// SetRealtimeTalk is feature/assistant handing realtime voice what it tells a provider that takes no
+// tools, such as Meta (Muse). The instructions are made for the time given, the session's opening.
+func SetRealtimeTalk(instr func(now time.Time) string) {
+	talkInstructions = instr
 }
 
 const (
@@ -313,10 +324,14 @@ func (r *rtBackend) open(gen int) {
 	t := &rtTurn{gen: gen, gate: gate, tools: map[string]mcp.Tool{}, token: rc.MCPToken}
 
 	var fns []realtime.Function
+	instr := instructions
 	if rc.Provider == realtime.Meta {
 		// lib/realtime's meta: Muse Realtime Voice calls no function itself, only through a delegation
-		// backend TECHO5 does not set up, so no tools are offered and Home Assistant is not asked.
+		// backend TECHO5 does not set up, so no tools are offered, Home Assistant is not asked, and the
+		// model is told a conversation-only assistant: instructions that offer tools would promise it
+		// what it cannot do.
 		slog.Info("realtime: Meta (Muse) takes no tools; this turn only talks")
+		instr = talkInstructions
 	} else {
 		seen := map[string]bool{}
 		if gate != nil {
@@ -346,7 +361,7 @@ func (r *rtBackend) open(gen int) {
 	told := r.now()
 	sess, err := r.dial(ctx, realtime.Config{
 		Provider: rc.Provider, Key: rc.Key, Endpoint: rc.Endpoint, Model: rc.Model, Voice: rc.Voice,
-		Instructions: instructions(told), Functions: fns,
+		Instructions: instr(told), Functions: fns,
 	})
 	r.mu.Lock()
 	if r.gen != gen {

@@ -111,6 +111,12 @@ type async interface {
 	attach(send func(any) error, emit func(Event))
 }
 
+// closer is a codec with timers or other work that stops when the session ends: a dial that fails
+// after setup has started must not leave them running.
+type closer interface {
+	close()
+}
+
 // Session is one open session.
 type Session struct {
 	conn   *websocket.Conn
@@ -168,7 +174,7 @@ func Dial(ctx context.Context, c Config) (*Session, error) {
 	}
 	setup := cd.setup(c)
 	if err := s.write(setup[0]); err != nil {
-		_ = conn.Close()
+		_ = s.Close()
 		return nil, err
 	}
 	// A provider that says when it is set up is waited for before anything else is sent.
@@ -177,7 +183,7 @@ func Dial(ctx context.Context, c Config) (*Session, error) {
 		for {
 			_, msg, err := conn.ReadMessage()
 			if err != nil {
-				_ = conn.Close()
+				_ = s.Close()
 				return nil, fmt.Errorf("realtime: %s did not finish setting up: %w", c.Provider, scrub(err, c.Key))
 			}
 			if cd.ready(msg) {
@@ -187,7 +193,7 @@ func Dial(ctx context.Context, c Config) (*Session, error) {
 			cd.read(msg, func(ev Event) { e = append(e, ev) })
 			for _, ev := range e {
 				if ev.Kind == Failed {
-					_ = conn.Close()
+					_ = s.Close()
 					return nil, ev.Err
 				}
 			}
@@ -196,7 +202,7 @@ func Dial(ctx context.Context, c Config) (*Session, error) {
 	}
 	for _, m := range setup[1:] {
 		if err := s.write(m); err != nil {
-			_ = conn.Close()
+			_ = s.Close()
 			return nil, err
 		}
 	}
@@ -325,6 +331,9 @@ func (s *Session) Close() error {
 	var err error
 	s.once.Do(func() {
 		close(s.closed)
+		if c, ok := s.codec.(closer); ok {
+			c.close()
+		}
 		err = s.conn.Close()
 	})
 	return err

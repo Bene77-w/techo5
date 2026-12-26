@@ -152,6 +152,26 @@ func (m *meta) attach(send func(any) error, emit func(Event)) {
 	m.mu.Unlock()
 }
 
+// close stops the codec's timers and lets the session go: a session closed while its handshake was
+// still being answered must not keep them running.
+func (m *meta) close() {
+	m.mu.Lock()
+	if m.idle != nil {
+		m.idle.Stop()
+		m.idle = nil
+	}
+	if m.grace != nil {
+		m.grace.Stop()
+		m.grace = nil
+	}
+	if m.settle != nil {
+		m.settle.Stop()
+		m.settle = nil
+	}
+	m.send, m.emit = nil, nil
+	m.mu.Unlock()
+}
+
 func (m *meta) write(ev any) {
 	m.mu.Lock()
 	send := m.send
@@ -473,9 +493,12 @@ func (m *meta) read(msg []byte, emit func(Event)) {
 		}
 		m.mu.Lock()
 		// Before session.created it refused the handshake. After it, an error refuses the event it
-		// names and leaves the session open (https://dev.meta.ai/docs/muse-realtime-voice#errors):
-		// only one that refused the reply asked for leaves the turn with no answer to wait for.
-		fatal := !m.opened || env.Message.Error.EventID != "" && m.replying && env.Message.Error.EventID == m.replyID
+		// names and leaves the session open (https://dev.meta.ai/docs/muse-realtime-voice#errors).
+		// Its event_id names the client event that caused it, when there is one: while the reply is
+		// awaited, an error that names the reply asked for, or names nothing, leaves no answer to wait
+		// for and fails the turn instead of holding it to its time limit.
+		eid := env.Message.Error.EventID
+		fatal := !m.opened || m.replying && (eid == "" || eid == m.replyID)
 		if fatal && m.opened {
 			m.replying, m.replyID = false, ""
 		}

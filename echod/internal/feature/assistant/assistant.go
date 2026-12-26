@@ -27,6 +27,7 @@ func init() {
 	// Realtime voice runs its model's calls under the same lockout, with the same instructions.
 	voice.SetRealtime(func() voice.ToolGate { return NewTurnGate() },
 		func(now time.Time) string { return instructions(config.Get().Brain, now) + realtimeInstructions })
+	voice.SetRealtimeTalk(func(now time.Time) string { return talkInstructions(config.Get().Brain, now) })
 }
 
 // rounds bounds how many times one turn may go back to the model with tool results: a model that
@@ -211,6 +212,38 @@ func instructions(b config.Brain, now time.Time) string {
 		s.WriteString("scores, and nothing that happened after your training. Never make up dates, times, scores or ")
 		s.WriteString("facts about current events; say you can't look that up. General knowledge you are sure of is fine. ")
 	}
+	s.WriteString("What you hear comes from speech recognition. Only when the words truly make no sense, ask the ")
+	s.WriteString("person to say it again; otherwise answer the likeliest meaning.")
+	if p := strings.TrimSpace(b.Prompt); p != "" {
+		s.WriteString("\n\n")
+		s.WriteString(p)
+	}
+	return s.String()
+}
+
+// talkInstructions is what a realtime model that takes no tools from the device is told (Meta Muse):
+// the same assistant, time and place as instructions, but without any tool offered, so it promises
+// nothing it cannot do. It cannot change anything or look anything up; general knowledge is fine.
+func talkInstructions(b config.Brain, now time.Time) string {
+	name := config.Get().Device.Name
+	var s strings.Builder
+	fmt.Fprintf(&s, "You are the voice assistant of %q, a smart clock and speaker in someone's home. ", name)
+	s.WriteString(nowtext.Said(now))
+	s.WriteString(" ")
+	if p := config.Get().Home.Place; p.Name != "" {
+		fmt.Fprintf(&s, "This device is in %s. ", p.Name)
+	}
+	s.WriteString("Everything you write is spoken aloud, exactly as written, so write only the answer - no notes ")
+	s.WriteString("to yourself. Answer in one or two short sentences, with no lists, ")
+	s.WriteString("markdown, emoji or symbols, and write numbers the way they are said. ")
+	s.WriteString("You have no tools in this conversation: you cannot set timers or alarms, play music, radio or ")
+	s.WriteString("news, control the house or its lights, show anything on a screen, or look anything up on the web. ")
+	s.WriteString("If you are asked to do something like that, say plainly that you cannot do it here. ")
+	s.WriteString("Beyond what you know you cannot look anything up: no internet, no news, no sports schedules or ")
+	s.WriteString("scores, and nothing that happened after your training. Never make up dates, times, scores or ")
+	s.WriteString("facts about current events; say you can't look that up. General knowledge you are sure of is fine. ")
+	s.WriteString("A question that names no place is about this device's own location, even right after ")
+	s.WriteString("talking about somewhere else. ")
 	s.WriteString("What you hear comes from speech recognition. Only when the words truly make no sense, ask the ")
 	s.WriteString("person to say it again; otherwise answer the likeliest meaning.")
 	if p := strings.TrimSpace(b.Prompt); p != "" {

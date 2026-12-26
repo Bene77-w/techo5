@@ -465,6 +465,50 @@ func TestMetaSpeechThenCommitThenReply(t *testing.T) {
 	}
 }
 
+// While the reply is awaited, an error that names no client event (Meta names one "when there is
+// one") leaves no answer to wait for: the turn fails at once instead of waiting for its time limit.
+func TestMetaErrorWithoutEventIDWhileReplying(t *testing.T) {
+	m, p := newMetaProbe(t)
+	m.read(metaEnvelope("input_audio_buffer.speech_started", ""), p.emit)
+	m.endOfSpeech()
+	m.read(metaEnvelope("conversation.item.input_audio_transcription.completed", `"transcript":" hi "`), p.emit)
+	m.mu.Lock()
+	replying := m.replying
+	m.mu.Unlock()
+	if !replying {
+		t.Fatal("no reply was asked for")
+	}
+	m.read(metaEnvelope("error", `"error":{"type":"server_error","message":"gone wrong"}`), p.emit)
+	evs := p.events()
+	if kinds(evs) != "heard,failed" || !strings.Contains(evs[1].Err.Error(), "gone wrong") {
+		t.Fatalf("events %+v", evs)
+	}
+	m.mu.Lock()
+	replying = m.replying
+	m.mu.Unlock()
+	if replying {
+		t.Error("still waiting for a reply after an error that named no event")
+	}
+}
+
+// Closing the codec stops its timers and lets the session go.
+func TestMetaCloseStopsTimers(t *testing.T) {
+	m, _ := newMetaProbe(t)
+	m.mu.Lock()
+	hadIdle := m.idle != nil
+	m.mu.Unlock()
+	if !hadIdle {
+		t.Fatal("no idle timer after setup")
+	}
+	m.close()
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if m.idle != nil || m.grace != nil || m.settle != nil || m.send != nil || m.emit != nil {
+		t.Errorf("close left timers or callbacks: idle=%v grace=%v settle=%v send=%v emit=%v",
+			m.idle != nil, m.grace != nil, m.settle != nil, m.send != nil, m.emit != nil)
+	}
+}
+
 // A turn with no speech is Empty after the grace, committing nothing; a speech_started that arrives
 // within the grace commits the turn from read.
 func TestMetaNoSpeechAndLateSpeech(t *testing.T) {

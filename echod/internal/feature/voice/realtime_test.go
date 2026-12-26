@@ -460,6 +460,10 @@ func waitUntilT(t *testing.T, ok func() bool) {
 // Meta's Muse Realtime Voice calls no function itself, only through a delegation TECHO5 does not set
 // up: a Meta turn is conversation only, and no tools or Home Assistant token are asked for.
 func TestMetaRealtimeGetsNoTools(t *testing.T) {
+	oldInstr, oldTalk := instructions, talkInstructions
+	instructions = func(time.Time) string { return "TOOLS" }
+	talkInstructions = func(time.Time) string { return "TALK" }
+	defer func() { instructions, talkInstructions = oldInstr, oldTalk }()
 	g := newRTRig(t)
 	_ = config.Set().Realtime().Set("meta", "", "", "canopy", 0)
 	_ = config.Set().Realtime().SetKey("sk-test")
@@ -478,7 +482,7 @@ func TestMetaRealtimeGetsNoTools(t *testing.T) {
 	case <-time.After(5 * time.Second):
 		t.Fatal("never dialed")
 	}
-	if dialed.Provider != realtime.Meta || dialed.Key != "sk-test" || len(dialed.Functions) != 0 || dialed.Voice != "canopy" {
+	if dialed.Provider != realtime.Meta || dialed.Key != "sk-test" || len(dialed.Functions) != 0 || dialed.Voice != "canopy" || dialed.Instructions != "TALK" {
 		t.Errorf("dialed with %+v", dialed)
 	}
 	if asked {
