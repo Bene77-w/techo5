@@ -3,11 +3,11 @@ package config
 import "time"
 
 // Realtime is speech-to-speech voice (feature/voice, lib/realtime): a wake word slot chosen for it is
-// answered by a model at OpenAI, xAI or Google, the voice going to them as it is heard and the answer
-// coming back as speech. Nothing uses it until a slot is chosen for it (WakeWord.Realtime), on the setup
-// page; Home Assistant has no switch for it.
+// answered by a model at OpenAI, xAI, Google or Meta, the voice going to them as it is heard and the
+// answer coming back as speech. Nothing uses it until a slot is chosen for it (WakeWord.Realtime), on the
+// setup page; Home Assistant has no switch for it.
 type Realtime struct {
-	Provider string `json:"provider,omitempty"` // openai, xai or gemini
+	Provider string `json:"provider,omitempty"` // openai, xai, gemini or meta
 	Key      string `json:"key,omitempty"`
 	// Endpoint is a relay on the home network to use in place of the provider's own address, which can
 	// hold the key itself.
@@ -33,7 +33,7 @@ const (
 )
 
 // Providers that realtime voice speaks.
-var RealtimeProviders = []string{"openai", "xai", "gemini"}
+var RealtimeProviders = []string{"openai", "xai", "gemini", "meta"}
 
 // Ready is whether realtime voice can be used: a provider, and a key or an endpoint of its own.
 func (r Realtime) Ready() bool {

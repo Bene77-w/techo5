@@ -1,13 +1,17 @@
 // Package realtime is a speech-to-speech session with a model: the microphone goes up as it is heard, and
 // the answer comes back as speech, as it is made, with no speech-to-text or text-to-speech in between.
-// OpenAI's Realtime API and xAI's (which speaks the same events) and Google's Gemini Live are spoken here.
+// OpenAI's Realtime API and xAI's (which speaks the same events), Google's Gemini Live and Meta's Muse
+// Realtime Voice are spoken here.
 //
 // The device decides when somebody has finished speaking, as it does for every other assistant: the
 // provider's own detection of speech is turned off, and EndOfSpeech asks for the answer. That keeps the
-// turn, the follow-up and the stop word the device's, whoever answers.
+// turn, the follow-up and the stop word the device's, whoever answers. Meta takes manual_endpointing for
+// this: EndOfSpeech commits the turn, and the answer is asked for once the turn is transcribed.
 //
 // Only the functions a session is given are offered to the model, and none of a provider's own tools (a
 // web search of its own, code, files) are ever turned on: what a turn may do is decided on the device.
+// Meta's Muse calls no function itself (it delegates to an agent or another Meta model, which this package
+// does not set up), so a Meta session is conversation only and its functions are not offered.
 package realtime
 
 import (
@@ -30,6 +34,7 @@ const (
 	OpenAI = "openai"
 	XAI    = "xai"
 	Gemini = "gemini"
+	Meta   = "meta"
 )
 
 // Function is a function the model may call.
@@ -99,6 +104,13 @@ type codec interface {
 	read(msg []byte, emit func(Event))
 }
 
+// async is a codec that sends and says things of itself, later: after a message from the provider, or
+// when a timer runs out (Meta commits a turn once the server has reported speech, and asks for the
+// answer once the committed turn is transcribed).
+type async interface {
+	attach(send func(any) error, emit func(Event))
+}
+
 // Session is one open session.
 type Session struct {
 	conn   *websocket.Conn
@@ -108,6 +120,10 @@ type Session struct {
 	wmu    sync.Mutex
 	closed chan struct{}
 	once   sync.Once
+
+	// emu guards events and its end, which a codec may also emit to after a timer (async).
+	emu   sync.Mutex
+	edone bool
 }
 
 const (
@@ -147,6 +163,9 @@ func Dial(ctx context.Context, c Config) (*Session, error) {
 	}
 	conn.SetReadLimit(maxMessage)
 	s := &Session{conn: conn, codec: cd, events: make(chan Event, eventsKept), closed: make(chan struct{})}
+	if a, ok := cd.(async); ok {
+		a.attach(s.write, s.emit)
+	}
 	setup := cd.setup(c)
 	if err := s.write(setup[0]); err != nil {
 		_ = conn.Close()
@@ -193,6 +212,8 @@ func codecFor(provider string) (codec, error) {
 		return openAI{base: "wss://api.x.ai/v1/realtime", defaultModel: "grok-voice", defaultVoice: "Ara"}, nil
 	case Gemini:
 		return &gemini{heard: new(strings.Builder)}, nil
+	case Meta:
+		return &meta{}, nil
 	}
 	return nil, fmt.Errorf("realtime: not a provider: %q", provider)
 }
@@ -325,25 +346,37 @@ func (s *Session) writeLocked(m any) error {
 	return s.conn.WriteJSON(m)
 }
 
-func (s *Session) readLoop() {
-	defer close(s.events)
-	emit := func(e Event) {
-		select {
-		case s.events <- e:
-		case <-s.closed:
-		}
+// emit puts an event to the session's reader, unless the session is closed and its events with it.
+func (s *Session) emit(e Event) {
+	s.emu.Lock()
+	defer s.emu.Unlock()
+	if s.edone {
+		return
 	}
+	select {
+	case s.events <- e:
+	case <-s.closed:
+	}
+}
+
+func (s *Session) readLoop() {
+	defer func() {
+		s.emu.Lock()
+		s.edone = true
+		close(s.events)
+		s.emu.Unlock()
+	}()
 	for {
 		_, msg, err := s.conn.ReadMessage()
 		if err != nil {
 			select {
 			case <-s.closed:
 			default:
-				emit(Event{Kind: Failed, Err: err})
+				s.emit(Event{Kind: Failed, Err: err})
 			}
 			return
 		}
-		s.codec.read(msg, emit)
+		s.codec.read(msg, s.emit)
 	}
 }
 

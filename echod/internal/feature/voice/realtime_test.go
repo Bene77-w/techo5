@@ -457,6 +457,35 @@ func waitUntilT(t *testing.T, ok func() bool) {
 	t.Fatal("not in time")
 }
 
+// Meta's Muse Realtime Voice calls no function itself, only through a delegation TECHO5 does not set
+// up: a Meta turn is conversation only, and no tools or Home Assistant token are asked for.
+func TestMetaRealtimeGetsNoTools(t *testing.T) {
+	g := newRTRig(t)
+	_ = config.Set().Realtime().Set("meta", "", "", "canopy", 0)
+	_ = config.Set().Realtime().SetKey("sk-test")
+	asked := false
+	g.r.mcpFor = func(string) mcpClient { asked = true; return g.mcp }
+	var dialed realtime.Config
+	done := make(chan struct{}, 1)
+	g.r.dial = func(ctx context.Context, c realtime.Config) (rtSession, error) {
+		dialed = c
+		done <- struct{}{}
+		return newFakeSession(), nil
+	}
+	_ = g.r.Start("")
+	select {
+	case <-done:
+	case <-time.After(5 * time.Second):
+		t.Fatal("never dialed")
+	}
+	if dialed.Provider != realtime.Meta || dialed.Key != "sk-test" || len(dialed.Functions) != 0 || dialed.Voice != "canopy" {
+		t.Errorf("dialed with %+v", dialed)
+	}
+	if asked {
+		t.Error("Home Assistant's tools were listed for Meta")
+	}
+}
+
 // stuckSession is a session whose writes wait on a network that has stopped, until it is closed.
 type stuckSession struct {
 	*fakeSession

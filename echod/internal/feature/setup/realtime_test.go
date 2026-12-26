@@ -71,3 +71,24 @@ func TestRealtimeForm(t *testing.T) {
 		t.Error("the key went on to another provider")
 	}
 }
+
+// Meta (Muse) is offered and saved like the others, and the page names it.
+func TestMetaRealtimeForm(t *testing.T) {
+	config.Use(filepath.Join(t.TempDir(), "state.json"))
+	if p := saveRT(url.Values{"provider": {"meta"}, "key": {"m-key"}, "minutes": {"20"}}); p != "" {
+		t.Fatal(p)
+	}
+	rt := config.Get().Realtime
+	if rt.Provider != "meta" || rt.Key != "m-key" || !rt.Ready() {
+		t.Fatalf("%+v", rt)
+	}
+	w := httptest.NewRecorder()
+	realtimeSection(w, "token")
+	body := w.Body.String()
+	if !strings.Contains(body, `<option value="meta" selected>Meta (Muse)</option>`) {
+		t.Error("Meta (Muse) is not the selected provider")
+	}
+	if !strings.Contains(body, "to Meta (Muse), while you speak") {
+		t.Error("the page does not say the voice goes to Meta")
+	}
+}

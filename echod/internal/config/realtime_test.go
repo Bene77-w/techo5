@@ -152,3 +152,13 @@ func TestARestoreFromBeforeRealtimeKeepsIt(t *testing.T) {
 		t.Fatalf("slot %v, re-enter %v", r.Config.Wake.Words[0].Realtime, r.Reenter)
 	}
 }
+
+// Meta (Muse) is a provider realtime voice speaks: a key (or a relay) makes it ready.
+func TestMetaIsARealtimeProvider(t *testing.T) {
+	if !slices.Contains(RealtimeProviders, "meta") {
+		t.Fatal("meta is not a realtime provider")
+	}
+	if !(Realtime{Provider: "meta", Key: "m-key"}).Ready() || (Realtime{Provider: "meta"}).Ready() {
+		t.Error("meta's readiness")
+	}
+}

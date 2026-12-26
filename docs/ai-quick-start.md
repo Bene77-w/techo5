@@ -20,7 +20,7 @@ can use it.
 | --- | --- | --- | --- |
 | Cloud AI in Home Assistant: Claude, ChatGPT or Gemini | Most people | You pay the company for what you use. Gemini has a free plan with limits | The text goes to that company |
 | Your own model with [Ollama](https://ollama.com/) | Keeping it all at home | Your own computer and its power | They stay in your house |
-| [Realtime voice](setup.md#realtime-voice): OpenAI, Grok or Gemini | Quick answers that sound like a conversation | You pay for audio, which adds up faster | Your voice goes to that company |
+| [Realtime voice](setup.md#realtime-voice): OpenAI, Grok, Gemini or Meta (Muse) | Quick answers that sound like a conversation | You pay for audio, which adds up faster | Your voice goes to that company |
 
 This guide covers the first two. Realtime voice is set up on the Echo's own setup page and has
 [its own section](setup.md#realtime-voice).

@@ -23,10 +23,13 @@ import (
 )
 
 // Realtime voice: a slot chosen for it (config.WakeWord.Realtime) is answered by a speech-to-speech model
-// at OpenAI, xAI or Google (lib/realtime), the voice going up as it is heard and the answer coming back
-// as speech while it is made. It is a backend like the others, so everything that stops or holds a turn
-// (the microphones taken, a call, a ring, the stop word, another wake) stops it, and its speech plays
+// at OpenAI, xAI, Google or Meta (lib/realtime), the voice going up as it is heard and the answer coming
+// back as speech while it is made. It is a backend like the others, so everything that stops or holds a
+// turn (the microphones taken, a call, a ring, the stop word, another wake) stops it, and its speech plays
 // through the reply, under the same claim on the speaker, so whatever outranks a reply cuts it off.
+//
+// Meta's Muse Realtime Voice calls no function itself, only through a delegation backend TECHO5 does not
+// set up for it: a Meta turn is conversation only, with no tools and no Home Assistant token asked for.
 //
 // Every turn has a session of its own, opened at its start and closed at its end: nothing a turn read is
 // in the next one's session, and the next turn's lockout starts clean because its session does.
@@ -310,28 +313,34 @@ func (r *rtBackend) open(gen int) {
 	t := &rtTurn{gen: gen, gate: gate, tools: map[string]mcp.Tool{}, token: rc.MCPToken}
 
 	var fns []realtime.Function
-	seen := map[string]bool{}
-	if gate != nil {
-		for _, d := range gate.Tools() {
-			seen[d.Name] = true
-			fns = append(fns, realtime.Function{Name: d.Name, Description: d.Description, Parameters: d.Parameters})
+	if rc.Provider == realtime.Meta {
+		// lib/realtime's meta: Muse Realtime Voice calls no function itself, only through a delegation
+		// backend TECHO5 does not set up, so no tools are offered and Home Assistant is not asked.
+		slog.Info("realtime: Meta (Muse) takes no tools; this turn only talks")
+	} else {
+		seen := map[string]bool{}
+		if gate != nil {
+			for _, d := range gate.Tools() {
+				seen[d.Name] = true
+				fns = append(fns, realtime.Function{Name: d.Name, Description: d.Description, Parameters: d.Parameters})
+			}
 		}
-	}
-	for _, ht := range r.haTools(rc.MCPToken) {
-		// A name the device's own tools or another of Home Assistant's has is left out: two of a
-		// name could not be told apart, and a provider refuses a session with both.
-		if seen[ht.Name] {
-			slog.Info("realtime: a Home Assistant tool left out: its name is taken", "name", ht.Name)
-			continue
+		for _, ht := range r.haTools(rc.MCPToken) {
+			// A name the device's own tools or another of Home Assistant's has is left out: two of a
+			// name could not be told apart, and a provider refuses a session with both.
+			if seen[ht.Name] {
+				slog.Info("realtime: a Home Assistant tool left out: its name is taken", "name", ht.Name)
+				continue
+			}
+			if b, _ := json.Marshal(ht.InputSchema); len(b) > maxToolSchema {
+				slog.Info("realtime: a Home Assistant tool left out: its parameters are too long", "name", ht.Name)
+				continue
+			}
+			seen[ht.Name] = true
+			t.tools[ht.Name] = ht
+			fns = append(fns, realtime.Function{Name: ht.Name, Description: clipText(ht.Description, maxToolDescription),
+				Parameters: ht.InputSchema})
 		}
-		if b, _ := json.Marshal(ht.InputSchema); len(b) > maxToolSchema {
-			slog.Info("realtime: a Home Assistant tool left out: its parameters are too long", "name", ht.Name)
-			continue
-		}
-		seen[ht.Name] = true
-		t.tools[ht.Name] = ht
-		fns = append(fns, realtime.Function{Name: ht.Name, Description: clipText(ht.Description, maxToolDescription),
-			Parameters: ht.InputSchema})
 	}
 
 	told := r.now()

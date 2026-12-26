@@ -1987,13 +1987,14 @@ to speak, are left out of the reply on the screen, **Last reply** and the events
 
 ### Realtime voice
 
-A wake word can be answered by a speech-to-speech model at OpenAI, xAI (Grok) or Google (Gemini) in
-place of its usual assistant: answers start almost as soon as you stop, in a natural voice. **It sends
-what you say, as audio, to that company while you speak, and they bill for it, by the amount of audio
-heard and spoken.** It is off until you choose a wake word for it, on the setup page only: Home
-Assistant has no switch for it.
+A wake word can be answered by a speech-to-speech model at OpenAI, xAI (Grok), Google (Gemini) or
+Meta (Muse) in place of its usual assistant: answers start almost as soon as you stop, in a natural
+voice. **It sends what you say, as audio, to that company while you speak, and they bill for it, by the
+amount of audio heard and spoken** (Meta bills for the time a session is open, silence included). It is
+off until you choose a wake word for it, on the setup page only: Home Assistant has no switch for it.
 
-1. Get a key from the provider (an OpenAI or xAI API key, or a Gemini API key from Google AI Studio).
+1. Get a key from the provider (an OpenAI or xAI API key, a Gemini API key from Google AI Studio, or a
+   Meta Model API key from [dev.meta.ai](https://dev.meta.ai/)).
 2. On the setup page, under **Voice**, **Realtime voice**: choose the provider, paste the key, set the
    most minutes a day (30 to start with), and tick the wake word to answer with it. Save.
 
@@ -2017,8 +2018,10 @@ answer does, so an alarm, a ring or a call cuts it off. A turn ends after five m
 happens. The minutes a day count all the time a session is open, not only speech, and once they are
 used up the wake word chimes and sounds its failure tone until the next day. The setup page shows the
 minutes used today. The provider's model and voice are its own unless you name them; the device names
-gpt-realtime and marin for OpenAI, grok-voice and Ara for xAI, and Gemini's native audio model and
-Puck.
+gpt-realtime and marin for OpenAI, grok-voice and Ara for xAI, Gemini's native audio model and
+Puck, and muse-realtime-voice-1.0 and canopy for Meta (Muse). canopy is a German voice; Meta's own
+default is jade (English), and any voice ID from
+[Meta's voice list](https://dev.meta.ai/docs/muse-realtime-voice#voices) can be typed in **Voice**.
 
 To do things in the house, add Home Assistant's **Model Context Protocol Server** integration, make a
 Home Assistant user of its own for it with no administrator rights, and give a long-lived token of that
@@ -2028,6 +2031,12 @@ another Home Assistant's address, the token is cleared. Leaving Home Assistant c
 the volume). Either way the same rule as for the device's own assistant holds: once a turn has read
 the web, a calendar or anything else from outside, nothing that changes anything runs in it, and none
 of the provider's own tools (its web search, code, files) are ever turned on.
+
+With Meta (Muse) none of these tools apply: Muse Realtime Voice does not call functions itself, it
+only hands work to a delegation backend (the app's own agent, or another Meta model), and TECHO5 sets
+up neither for it. A Meta turn is conversation only: the device's tools and Home Assistant's are not
+offered, the Home Assistant token is not used, and the model cannot look anything up, so it answers
+from its own knowledge alone.
 
 An entity whose state is free text written by someone outside your home can carry instructions aimed
 at the model: a media player's title (an internet radio station names its songs), the companion app's
